@@ -13,7 +13,7 @@ test('Manifest, Symbole, Service Worker, Start ohne Internet', async ({ page, co
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#dayWrap .big')).toBeVisible();
+  await expect(page.locator('#uhrWrap .uday')).toBeVisible();
   await context.setOffline(false);
 });
 
