@@ -102,6 +102,15 @@ test('Woche, Jahr, Konto, Optionen', async ({ page }, info) => {
   await page.click('#bnav [data-v=cal]');
   await page.waitForTimeout(200);
   await expect(page.locator('#legend')).toContainText('25 x lange Arbeitswoche');
+  await expect(page.locator('#legend')).toContainText('13 Feiertage (2 am Freitag)');
+  // alle Feiertage violett – egal ob Mo–Do, Freitag oder Wochenende
+  const holBg = await page.evaluate(() => {
+    const v = getComputedStyle(document.querySelector('.c.fr-fei')).backgroundColor;
+    const cells = [...document.querySelectorAll('#year .c')].filter(c => hol(c.dataset.k));
+    return { v, n: cells.length, off: cells.filter(c => getComputedStyle(c).backgroundColor !== v).map(c => c.dataset.k) };
+  });
+  expect(holBg.n).toBeGreaterThanOrEqual(13);
+  expect(holBg.off).toEqual([]);
   // Jahresblatt passt in die Breite (und quer auch in die Höhe)
   const fit = await page.evaluate(() => { const r = document.querySelector('#paper').getBoundingClientRect(); return { r: r.right, b: r.bottom, vw: innerWidth, vh: innerHeight }; });
   expect(fit.r).toBeLessThanOrEqual(fit.vw + 1);

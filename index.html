@@ -221,11 +221,11 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-heigh
 .c .h{margin-left:auto;flex:none;font-size:9.5px;font-weight:700;background:rgba(0,0,0,.78);color:#fff;border-radius:3px;padding:0 3px;line-height:15px;font-variant-numeric:tabular-nums}
 .c .o{flex:none;font-size:9.5px;font-weight:700;border-radius:3px;padding:0 3px;line-height:15px;color:#fff;font-variant-numeric:tabular-nums}
 .c .o.p{background:#2e7d32}.c .o.m{background:#c62828}
-.c.we,.c.hol{background:var(--we)}
+.c.we{background:var(--we)}
 .c.fr-kurz{background:var(--g)}
 .c.fr-lang,.c.fr-sonder{background:var(--b);color:#fff}
 .c.fr-sonder .d::after{content:' S';font-size:9px;font-weight:700}
-.c.fr-fei{background:var(--v);color:#fff}
+.c.fr-fei,.c.hol{background:var(--v);color:#fff}
 .c.fr-fei.wk-lang .d::after{content:' L';font-size:9px;font-weight:700}
 .c.fr-fei.wk-sonder .d::after{content:' S';font-size:9px;font-weight:700}
 .c.today{box-shadow:inset 0 0 0 3px var(--red)}
@@ -443,7 +443,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-heigh
 
 <script>
 'use strict';
-const APP_VERSION='2026-12-11';
+const APP_VERSION='2026-12-11b';
 const KEY='arbeitszeit2026';            // NICHT ändern – sonst sind alle Einträge weg
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
@@ -828,7 +828,7 @@ function renderCal(){
   renderBrand();
   let L=0,K=0,F=0;
   for(let d=new Date(y,0,1);d.getFullYear()===y;d=addDays(d,1))if(d.getDay()===5){const t=friType(key(d));t==='kurz'?K++:t==='fei'?F++:L++}
-  $('#legend').innerHTML=`<div style="background:var(--b)">${L} x lange Arbeitswoche</div><div style="background:var(--g)">${K} x kurze Arbeitswoche</div><div style="background:var(--v);color:#fff">${F} Feiertage Freitags</div>`;
+  $('#legend').innerHTML=`<div style="background:var(--b)">${L} x lange Arbeitswoche</div><div style="background:var(--g)">${K} x kurze Arbeitswoche</div><div style="background:var(--v);color:#fff">${Object.keys(hols(y)).length} Feiertage (${F} am Freitag)</div>`;
   $('#calEdit').classList.toggle('on',calEdit);
   $('#calEdit').textContent=calEdit?'Fertig':'Freitage einteilen';
   $('#year').classList.toggle('editing',calEdit);
