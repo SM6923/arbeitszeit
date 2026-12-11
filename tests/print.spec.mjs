@@ -31,3 +31,16 @@ test('Arbeitskarte Lohnwoche 50 als A4-PDF', async ({ page }) => {
   await page.setViewportSize({ width: 794, height: 1123 });
   await page.screenshot({ path: 'screens/arbeitskarte-kw50.png', fullPage: true });
 });
+
+test('Arbeitskarte auch im dunklen Design schwarz auf weiß', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await openApp(page, { now: '2026-12-12T15:00:00', data: DATA });
+  await page.click('#bnav [data-v=week]');
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.click('#btnPrint');
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  const c = await page.evaluate(() => ({ td: getComputedStyle(document.querySelector('#print td')).color, body: getComputedStyle(document.body).backgroundColor, blob: getComputedStyle(document.body, '::before').display }));
+  expect(c).toEqual({ td: 'rgb(0, 0, 0)', body: 'rgb(255, 255, 255)', blob: 'none' });
+  await page.setViewportSize({ width: 794, height: 1123 });
+  await page.screenshot({ path: 'screens/arbeitskarte-kw50-dunkel.png', fullPage: true });
+});

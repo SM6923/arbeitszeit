@@ -81,6 +81,9 @@ test('Tag: Startbildschirm = heute, Eingabe, Pflicht-Tätigkeit', async ({ page 
   // 6:30–17:04 = 634 − 75 = 559 = 9:19
   await expect(page.locator('#tot b').first()).toHaveText('9:19');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-2-tag-ausgefuellt.png`, fullPage: true });
+  // Zahlen und Texte in allen Eingabefeldern mittig
+  const notCentered = await page.evaluate(() => [...document.querySelectorAll('#dayWrap input')].filter(i => getComputedStyle(i).textAlign !== 'center').map(i => i.id));
+  expect(notCentered).toEqual([]);
   await noOverlapNoScroll(page, 'Tag ausgefüllt');
 
   // Auswahlliste
@@ -101,8 +104,12 @@ test('Woche, Jahr, Konto, Optionen', async ({ page }, info) => {
 
   await page.click('#bnav [data-v=cal]');
   await page.waitForTimeout(200);
-  await expect(page.locator('#legend')).toContainText('25 x lange Arbeitswoche');
-  await expect(page.locator('#legend')).toContainText('13 Feiertage (2 am Freitag)');
+  await expect(page.locator('#legend')).toContainText('25 × lange Woche');
+  await expect(page.locator('#legend')).toContainText('25 × kurze Woche');
+  await expect(page.locator('#legend')).toContainText('13 Feiertage');
+  await expect(page.locator('#calSub')).toContainText('2 Feiertag');
+  await expect(page.locator('#paper .brand')).toHaveCount(0); // grüner Firmenblock + schwarzer Balken entfernt
+  expect(await page.locator('#year .c').count()).toBe(365);  // nur das Jahr selbst, kein Vorjahres-Dezember
   // alle Feiertage violett – egal ob Mo–Do, Freitag oder Wochenende
   const holBg = await page.evaluate(() => {
     const v = getComputedStyle(document.querySelector('.c.fr-fei')).backgroundColor;
@@ -118,15 +125,53 @@ test('Woche, Jahr, Konto, Optionen', async ({ page }, info) => {
   await page.click('#paper', { position: { x: 60, y: 60 } });
   await expect(page.locator('#zoom')).toBeVisible();
   await page.click('#zIn');
+  // Tag im Vollbild antippen: bleibt im Vollbild, zeigt nur Details
+  await page.waitForTimeout(400);
+  await page.locator('#year .c[data-k="2026-12-07"]').scrollIntoViewIfNeeded();
+  await page.click('#year .c[data-k="2026-12-07"]');
+  await expect(page.locator('#zoom')).toBeVisible();
+  await expect(page.locator('#zInfo')).toBeVisible();
+  await expect(page.locator('#zInfo')).toContainText('Montag, 7. Dezember');
+  await expect(page.locator('#zInfo')).toContainText('9:19 h gearbeitet');
+  await page.click('#year .c[data-k="2026-12-08"]');   // nochmal tippen: immer noch Vollbild
+  await expect(page.locator('#zoom')).toBeVisible();
+  await expect(page.locator('#zInfo')).toContainText('Dienstag, 8. Dezember');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-6-jahr-vollbild.png` });
   await page.click('#zClose');
   await expect(page.locator('#zoom')).toBeHidden();
+  // "Tag öffnen" führt zur Tagesansicht
+  await page.click('#paper', { position: { x: 60, y: 60 } });
+  await page.waitForTimeout(400);
+  await page.locator('#year .c[data-k="2026-12-08"]').scrollIntoViewIfNeeded();
+  await page.click('#year .c[data-k="2026-12-08"]');
+  await page.click('#zOpen');
+  await expect(page.locator('#zoom')).toBeHidden();
+  await expect(page.locator('#dayWrap .big')).toHaveText('Dienstag, 8. Dezember');
+
+  await page.click('#bnav [data-v=mon]');
+  await expect(page.locator('#moTitle')).toHaveText('Dezember 2026');
+  // wie das Konto: Ist 7.12. 9:19 + 10.12. Urlaub 8:45 = 18:04 (8.12. Feiertag extra, 9.12. ohne Tätigkeit zählt nicht)
+  await expect(page.locator('#moBody .stat b').first()).toHaveText('18:04');
+  await expect(page.locator('#moBody .stat b').nth(1)).toHaveText('26:15');  // Soll 7., 9., 10.12.
+  await expect(page.locator('#moBody .stat b').nth(2)).toHaveText('−8:11');  // = „Gearbeitet“ im Konto
+  expect(await page.evaluate(() => konto().W)).toBe(-491);
+  await expect(page.locator('#moBody')).toContainText('1 Tag ohne Tätigkeit');
+  await expect(page.locator('#moBody')).toContainText('Aufträge (4)');
+  await expect(page.locator('#moBody')).toContainText('Bauer Stiege');
+  await expect(page.locator('#moBody')).toContainText('Urlaub (Tage)');
+  await expect(page.locator('#moBody')).toContainText('Kilometer musterfirma gmbh');
+  const tat = await page.evaluate(() => { const o = monthData(2026, 11); return Math.round(o.byT.M + o.byT.H + o.byT.Mo); });
+  expect(tat).toBe(559 + 180); // Summe Tätigkeiten = gearbeitete Stunden (Pause anteilig abgezogen)
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-4b-monat.png`, fullPage: true });
+  await noOverlapNoScroll(page, 'Monat');
+  await page.click('#moPrev');
+  await expect(page.locator('#moTitle')).toHaveText('November 2026');
 
   await page.click('#bnav [data-v=konto]');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-7-konto.png`, fullPage: true });
   await noOverlapNoScroll(page, 'Konto');
 
-  await page.click('#bnav [data-v=set]');
+  await page.click('#btnSet');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-8-optionen.png`, fullPage: true });
   await noOverlapNoScroll(page, 'Optionen');
 });
@@ -161,7 +206,7 @@ test('Drucken gesperrt, solange eine Tätigkeit fehlt', async ({ page }) => {
 
 test('Backup (altes Format) und Auftragsliste über die Datei-Auswahl laden', async ({ page }) => {
   await openApp(page, { now: NOW });
-  await page.click('#bnav [data-v=set]');
+  await page.click('#btnSet');
   // altes Format wie aus dem Prototyp: ohne neue Felder
   const old = { settings: { name: 'Alt Format', fZA: '1.5', fAus: '1.5', langModell: 'lang', mod: { kurz: { md: { von: '07:00', bis: '17:04' } } } },
     days: { '2026-12-07': { typ: 'arbeit', rows: [{ nr: '7', kunde: 'Test', t: 'H', von: '07:04', bis: '17:04' }], p: { vm: '15', mi: '60', nm: '' }, kf: { p5: false, a: false, b: false }, km: { sw: '', kp: '', pr: '' } } }, fri: {}, aus: [] };
@@ -175,4 +220,135 @@ test('Backup (altes Format) und Auftragsliste über die Datei-Auswahl laden', as
   await expect(page.locator('#sFirma')).toHaveValue('MUSTERFIRMA');
   await expect(page.locator('#sAuf')).toHaveValue(/301;Neukunde Eins/);
   await expect(page.locator('#sAuf')).not.toHaveValue(/#Firma/);
+});
+
+// ---------- Stoppuhr ----------
+const at = t => new Date('2026-12-14T' + t + ':00'); // Montag 14.12.2026, kurze Woche, Soll 7:04–17:04
+const dayRows = (page, k = '2026-12-14') => page.evaluate(k => { const d = S.days[k]; return { rows: (d ? d.rows : []).filter(rowHas).map(r => [r.t, r.von, r.bis, r.nr]), p: d ? [d.p.vm, d.p.mi, d.p.nm] : [], min: dayMin(k), U, stored: localStorage.getItem('az-uhr') }; }, k);
+
+test('Stoppuhr: ganzer Tag mit Auftrag, Pausen, Wechsel, Neuladen', async ({ page }, info) => {
+  await openApp(page, { now: '2026-12-14T06:58:00', data: DATA });
+  await expect(page.locator('#uhr')).toBeVisible();
+  await page.click('#uhr [data-u=start][data-v=Mo]');
+  await expect(page.locator('#pick')).toBeVisible();
+  await expect(page.locator('#pkTitle')).toHaveText('Auftrag für Montage');
+  await page.click('#pkList [data-l="2"]');                       // 205 Bauer Stiege
+  await expect(page.locator('#pick')).toBeHidden();
+  await expect(page.locator('#uhr')).toContainText('Läuft');
+  await expect(page.locator('#uhr')).toContainText('205 Bauer Stiege');
+  await expect(page.locator('#uhr')).toContainText('seit 6:58');
+  await expect(page.locator('.ent:not(.runrow)')).toHaveCount(0);  // leere Vorlage weg, laufende Zeile sichtbar
+  await expect(page.locator('.runrow')).toBeVisible();
+  await page.clock.setFixedTime(at('08:12'));
+  await page.waitForTimeout(1100);
+  await expect(page.locator('#uClock')).toHaveText('1:14:00');
+  await expect(page.locator('#tot b').first()).toHaveText('1:14');   // Ist läuft mit
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-9-stoppuhr.png`, fullPage: true });
+  await noOverlapNoScroll(page, 'Stoppuhr läuft');
+
+  // Ansicht wechseln und neu laden: nichts geht verloren
+  await page.click('#bnav [data-v=week]');
+  await expect(page.locator('#bnav [data-v=day]')).toHaveClass(/run/);
+  await page.reload();
+  await expect(page.locator('#uhr')).toContainText('Montage');
+
+  await page.clock.setFixedTime(at('09:00'));
+  await page.click('#uhr [data-u=pause]');
+  await expect(page.locator('#uhr')).toContainText('Pause seit 9:00');
+  await page.clock.setFixedTime(at('09:15'));
+  await page.click('#uhr [data-u=resume]');
+  await expect(page.locator('#p-vm')).toHaveValue('15');
+
+  await page.clock.setFixedTime(at('12:00'));
+  await page.click('#uhr [data-u=start][data-v=H]');               // Wechsel → Montage-Zeile wird geschrieben
+  await expect(page.locator('#pkKeep')).toContainText('205 Bauer Stiege');
+  await page.click('#pkKeep');
+  await page.click('#uhr [data-u=pause]');
+  await page.clock.setFixedTime(at('13:00'));
+  await page.click('#uhr [data-u=resume]');
+  await expect(page.locator('#p-mi')).toHaveValue('60');
+  await page.clock.setFixedTime(at('17:10'));
+  await page.click('#uhr [data-u=stop]');
+  await expect(page.locator('#toast')).toContainText('Handwerkst. bis 17:10');
+  const r = await dayRows(page);
+  expect(r.rows).toEqual([['Mo', '06:58', '12:00', '205'], ['H', '12:00', '17:10', '205']]);
+  expect(r.p).toEqual(['15', '60', '']);
+  expect(r.min).toBe(302 + 310 - 75);
+  expect(r.U).toBeNull();
+  expect(r.stored).toBeNull();
+  await expect(page.locator('#tot b').first()).toHaveText('8:57');
+  // langer Tag: 10:05:00 passt auch aufs schmalste Handy
+  await page.clock.setFixedTime(at('17:20'));
+  await page.evaluate(() => { U = { k: todayK, t: 'M', nr: '', kunde: '', at: Date.now() - (10 * 60 + 5) * 6e4, ps: null }; saveU(); uRefresh(); });
+  await expect(page.locator('#uClock')).toHaveText('10:05:00');
+  expect(await page.evaluate(() => { const c = document.querySelector('#uClock'); return c.scrollWidth <= c.clientWidth; })).toBe(true);
+  // Ist zählt die laufende Zeit schon mit
+  await expect(page.locator('#tot b').first()).not.toHaveText('8:57');
+});
+
+test('Stoppuhr vergessen: am nächsten Tag wird nach dem Ende gefragt', async ({ page }) => {
+  await openApp(page, { now: '2026-12-14T16:00:00', data: DATA });
+  await page.click('#uhr [data-u=start][data-v=H]');
+  await expect(page.locator('#pkKeep')).toHaveText('Ohne Auftrag – später eintragen');
+  await page.click('#pkKeep');
+  await page.clock.setFixedTime(at('16:30').getTime() + 864e5 - 9.5 * 36e5); // Di 15.12. 07:00
+  await page.evaluate(() => refreshToday());
+  await expect(page.locator('#uAsk')).toBeVisible();
+  await expect(page.locator('#uaBis')).toHaveValue('17:04');       // Vorschlag = Planende
+  await page.fill('#uaBis', '15:00');
+  await page.click('#uaOk');
+  await expect(page.locator('#uaErr')).toBeVisible();              // vor dem Beginn → abgelehnt
+  await page.fill('#uaBis', '17:30');
+  await page.click('#uaOk');
+  await expect(page.locator('#uAsk')).toBeHidden();
+  const r = await dayRows(page);
+  expect(r.rows).toEqual([['H', '16:00', '17:30', '']]);
+  expect(r.U).toBeNull();
+  await expect(page.locator('#dayWrap .big')).toHaveText('Dienstag, 15. Dezember');
+});
+
+test('Schnellstart vom App-Symbol: ?start und ?stop', async ({ page }) => {
+  await page.clock.setFixedTime(at('07:04'));
+  await page.goto('index.html?start=H');
+  expect(page.url()).not.toContain('start');                        // Adresse sofort bereinigt
+  await expect(page.locator('#pkTitle')).toHaveText('Auftrag für Handwerkst.');
+  await expect(page.locator('#toast')).toContainText('Stoppuhr läuft: Handwerkst.');
+  await page.click('#pkKeep');
+  await page.reload();                                               // Neu laden startet nicht nochmal
+  expect(await page.evaluate(() => U.at)).toBe(at('07:04').getTime());
+  await page.goto('index.html?start=xyz');                           // unbekannte Werte: nichts passiert
+  expect(await page.evaluate(() => U.t)).toBe('H');
+  await page.clock.setFixedTime(at('08:00'));
+  await page.goto('index.html?stop=1');
+  await expect(page.locator('#toast')).toContainText('Handwerkst. bis 8:00');
+  const r = await dayRows(page);
+  expect(r.rows).toEqual([['H', '07:04', '08:00', '']]);
+  await page.click('#toastB');                                       // Rückgängig
+  expect(await page.evaluate(() => U && U.t)).toBe('H');
+  expect((await dayRows(page)).rows).toEqual([]);
+});
+
+test('Dunkles Design: alle Ansichten lesbar, nichts überlappt', async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await openApp(page, { now: '2026-12-14T08:12:00', data: DATA });
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(6, 8, 11)');
+  await page.evaluate(() => { U = { k: todayK, t: 'Mo', nr: '205', kunde: 'Bauer Stiege', at: Date.now() - 74 * 6e4, ps: null }; saveU(); uRefresh(); });
+  await expect(page.locator('#uClock')).toHaveText('1:14:00');
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-d1-tag.png`, fullPage: true });
+  await noOverlapNoScroll(page, 'dunkel Tag');
+  // Jahresblatt bleibt hell wie Papier
+  for (const [v, n] of [['week', 'd2-woche'], ['mon', 'd3-monat'], ['cal', 'd4-jahr'], ['konto', 'd5-konto']]) {
+    await page.click(`#bnav [data-v=${v}]`);
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `${SHOTS}/${info.project.name}-${n}.png`, fullPage: v !== 'cal' });
+    if (v !== 'cal') await noOverlapNoScroll(page, 'dunkel ' + v);
+  }
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#paper')).backgroundColor)).toBe('rgb(255, 255, 255)');
+  await page.click('#btnSet');
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-d6-optionen.png`, fullPage: true });
+  await noOverlapNoScroll(page, 'dunkel Optionen');
+  await page.click('#bnav [data-v=day]');
+  await page.click('#uhr [data-u=auf]');
+  await expect(page.locator('#pick')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-d7-auswahl.png` });
 });

@@ -15,3 +15,6 @@ node_modules/
 tests/test-results/
 tests/screens/
 tests/playwright-report/
+
+# Einstellungen von Claude (nur lokal)
+.claude/

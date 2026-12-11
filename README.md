@@ -9,19 +9,25 @@ Web-App zur Arbeitszeiterfassung (Tischlerei, KV Holzgewerbe). Eine einzige Seit
 - **Samsung/Android (Chrome):** Link öffnen → Menü ⋮ → „App installieren“ / „Zum Startbildschirm“.
 - **Wichtig:** Erst installieren, dann eintragen. Browser-Tab und installierte App haben getrennte Speicher.
 
+## Stoppuhr
+- In der Tagesansicht von heute oben: **Mach. Raum / Handwerkst. / Montage** antippen startet die Uhr, danach Auftrag wählen (oder später eintragen).
+- **Wechseln** schreibt die bisherige Zeit als Position und startet die neue. **Pause** wird je nach Uhrzeit bei Vormittag/Mittag/Nachmittag addiert. **Stopp** in der Pause = Ende beim Pausenbeginn.
+- Uhr vergessen? Beim nächsten Öffnen fragt die App, wann du aufgehört hast.
+- **Android:** App-Symbol lange drücken → „Mach. Raum“, „Handwerkst.“, „Montage“, „Stopp“ (erscheint erst eine Weile nach dem Update; App dafür **nicht** neu installieren – sonst sind die Einträge weg).
+- **iPhone:** kein Schnellstart vom Home-Bildschirm möglich (Apple lässt Web-Apps das nicht zu) – App öffnen, Stoppuhr ist ganz oben.
+
 ## Auftragsliste-Datei
 Eine Zeile pro Auftrag: `Nummer;Name`. Optional ganz oben Firmenzeilen, damit sich jeder mit einem Import alles einrichtet:
 
 ```
 #Firma;FIRMENNAME
 #Zusatz;TISCHLEREI GMBH
-#Gruppe;NAME GRUPPE
-#Slogan;Ihr Slogan
 #km1;firmenname
 #km2;Gruppenname
 101;Kunde A
 102;Kunde B
 ```
+(Zeilen `#Gruppe` und `#Slogan` aus älteren Listen stören nicht, werden aber nicht mehr angezeigt.)
 
 ## Änderungen machen und hochladen
 1. `index.html` ändern (am besten mit Claude Code: „Ändere in der Arbeitszeit-App …“).

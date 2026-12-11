@@ -7,7 +7,8 @@ export default defineConfig({
   outputDir: './test-results',
   timeout: 30_000,
   reporter: [['list']],
-  use: { baseURL: `http://127.0.0.1:${PORT}/`, locale: 'de-AT', timezoneId: 'Europe/Vienna' },
+  // reducedMotion: Bildschirmfotos ohne halbfertige Animationen
+  use: { baseURL: `http://127.0.0.1:${PORT}/`, locale: 'de-AT', timezoneId: 'Europe/Vienna', contextOptions: { reducedMotion: process.env.MOTION ? 'no-preference' : 'reduce' } },
   webServer: { command: 'node serve.mjs', url: `http://127.0.0.1:${PORT}/tests/serve.mjs`, reuseExistingServer: true },
   projects: [
     // Rechentests: einmal pro Engine reicht
