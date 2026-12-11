@@ -1,0 +1,17 @@
+# Private Daten - NIE veroeffentlichen
+_privat/
+PROMPT.md
+Arbeitszeit-App.html
+*.json
+*Backup*
+Backup*
+*.txt
+*.csv
+# erlaubt: Test-Werkzeug-Beschreibung
+!tests/package.json
+!tests/package-lock.json
+# Testabfall
+node_modules/
+tests/test-results/
+tests/screens/
+tests/playwright-report/
