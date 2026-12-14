@@ -277,6 +277,25 @@ test('Zurück-Taste schließt Vollbild und Auswahl', async ({ page }) => {
   await expect(page.locator('#dayWrap')).toBeVisible();
 });
 
+test('Optionen: Änderung wird sofort gespeichert, „Gespeichert ✓“ und „Fertig“ führt zurück', async ({ page }) => {
+  await openApp(page, { now: '2026-12-14T07:00:00', data: DATA });
+  await page.click('#bnav [data-v=week]');
+  await page.click('#btnSet');
+  await page.fill('#sName', 'Kollege Test');
+  await expect(page.locator('#toastT')).toHaveText('Gespeichert ✓');
+  await page.click('#setDone');
+  await expect(page.locator('#v-week')).toBeVisible();              // zurück, wo man war
+  await page.reload();
+  expect(await page.evaluate(() => S.settings.name)).toBe('Kollege Test');   // nach Neustart noch da
+});
+
+test('Alte Schnellwahl „06:30, 07:04“ bekommt 7:00 dazu, eigene bleibt', async ({ page }) => {
+  await openApp(page, { now: '2026-12-14T07:00:00', data: { ...DATA, settings: { ...(DATA.settings || {}), stdVon: '06:30, 07:04' } } });
+  expect(await page.evaluate(() => S.settings.stdVon)).toBe('06:30, 07:00, 07:04');
+  await page.evaluate(() => { S.settings.stdVon = '06:45'; save(); S = load(); });
+  expect(await page.evaluate(() => S.settings.stdVon)).toBe('06:45');
+});
+
 test('Position im Fenster löschen', async ({ page }) => {
   await openApp(page, { now: '2026-12-07T18:00:00', data: DATA });
   await toDay(page);
@@ -453,7 +472,7 @@ test('Schnellstart vom App-Symbol: ?start und ?stop', async ({ page }) => {
 test('Dunkles Design: alle Ansichten lesbar, nichts überlappt', async ({ page }, info) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await openApp(page, { now: '2026-12-14T08:12:00', data: DATA });
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(6, 8, 11)');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(0, 0, 0)')   // schlicht schwarz, ohne Farbverlauf;
   await page.evaluate(() => { U = { k: todayK, t: 'Mo', nr: '205', kunde: 'Bauer Stiege', at: Date.now() - 74 * 6e4, ps: null }; saveU(); uRefresh(); });
   await expect(page.locator('#uClock')).toHaveText('1:14:00');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-d0-uhr.png`, fullPage: true });

@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Arbeitszeit">
-<meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#06080b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -471,6 +471,8 @@ main{padding-top:10px}
 .dhead.flat .today-pill{color:var(--acc-t)}
 :root{--acc-t:#145c28}
 @media (prefers-color-scheme:dark){:root{--acc-t:#4cdb72}}
+/* Einstellungen: Hinweis oben */
+.setnote{margin:0 4px 10px;font-size:14px;color:var(--ink2)}
 /* Positionen als Liste */
 .ent{border-radius:var(--r);padding:0;overflow:hidden;margin-bottom:10px}
 .ent.need{box-shadow:var(--shadow),0 0 0 2px var(--red) inset}
@@ -532,6 +534,15 @@ main{padding-top:10px}
 .ak .dr td:nth-child(2){text-align:left;padding-left:5px}
 .ak .dr td:nth-child(1),.ak .dr td:nth-child(3),.ak .dr td:nth-child(6),.ak .dr td:nth-child(8),.ak .dr td:nth-child(11),.ak .dr td:nth-child(14){border-right:1.2pt solid #000}
 .ak .dr.ds td{border-top:1pt solid #000}
+/* ===== Hintergrund schlicht: Weiß (hell) / Schwarz (dunkel), kein Farbverlauf ===== */
+body::before{display:none}
+:root{--bg:#fff;--card:#f2f2f5;--card-solid:#f2f2f5;--field:#fff;--seg-on:#fff;--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.22);
+  --glass:rgba(255,255,255,.78);--glass-b:rgba(0,0,0,.08);--sheet:#fff;
+  --rim1:rgba(255,255,255,0);--rim2:rgba(255,255,255,0);--shadow:none}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--card-solid:#1c1c1e;--field:rgba(255,255,255,.08);--seg-on:#48484a;--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);
+  --glass:rgba(28,28,30,.78);--glass-b:rgba(255,255,255,.12);--sheet:#1c1c1e;
+  --rim1:rgba(255,255,255,0);--rim2:rgba(255,255,255,0);--shadow:none}}
+.bnav{box-shadow:0 0 0 .5px var(--glass-b),0 10px 28px -14px rgba(0,0,0,.35)}
 @media print{
   @page{size:A4 portrait;margin:9mm}
   body{background:#fff}
@@ -658,6 +669,7 @@ main{padding-top:10px}
 <!-- OPTIONEN -->
 <section id="v-set" class="view">
   <div class="wrap">
+    <p class="mut setnote">Änderungen werden sofort auf diesem Handy gespeichert.</p>
     <div id="installCard"></div>
     <div class="card stack">
       <div class="h2">Arbeitskarte</div>
@@ -683,7 +695,7 @@ main{padding-top:10px}
         <div class="f"><label for="sPmi">Mittag (min)</label><input id="sPmi" data-s="pmi" inputmode="numeric"></div>
       </div>
       <div class="g2">
-        <div class="f"><label for="sVon">Schnellwahl Beginn</label><input id="sVon" data-s="stdVon" placeholder="06:30, 07:04" autocomplete="off"></div>
+        <div class="f"><label for="sVon">Schnellwahl Beginn</label><input id="sVon" data-s="stdVon" placeholder="06:30, 07:00, 07:04" autocomplete="off"></div>
         <div class="f"><label for="sBis">Schnellwahl Ende</label><input id="sBis" data-s="stdBis" placeholder="17:04, 17:34" autocomplete="off"></div>
       </div>
       <div class="mut">9er-Pause wird beim Soll abgezogen, wenn bis nach 9:15 gearbeitet wird, Mittag ab 13:00. Feiertage und Wochenenden = 0.</div>
@@ -708,6 +720,7 @@ main{padding-top:10px}
       <div class="kl"><span>Version</span><b id="appVer"></b></div>
       <button class="btn sm" id="btnUpd" style="margin-top:8px">Nach Update suchen</button>
     </div>
+    <button class="btn acc" id="setDone">Fertig</button>
   </div>
 </section>
 </main>
@@ -744,7 +757,7 @@ main{padding-top:10px}
 
 <script>
 'use strict';
-const APP_VERSION='2026-12-11f';
+const APP_VERSION='2026-12-14b';
 const KEY='arbeitszeit2026';            // NICHT ändern – sonst sind alle Einträge weg
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
@@ -796,7 +809,7 @@ const MODNAME={kurz:'Kurze Woche',lang:'Lange Woche Standard',sonder:'Lange Woch
 const WTYPES=['kurz','lang','sonder'];
 
 /* --- Daten laden & prüfen (Format bleibt kompatibel) --- */
-const DEF_SET={name:'',karte:'',langModell:'lang',p9:'15',pmi:'60',fZA:'1.5',fAus:'1.5',lohn:'',startsaldo:'',stdVon:'06:30, 07:04',stdBis:'17:04, 17:34',auf:'',
+const DEF_SET={name:'',karte:'',langModell:'lang',p9:'15',pmi:'60',fZA:'1.5',fAus:'1.5',lohn:'',startsaldo:'',stdVon:'06:30, 07:00, 07:04',stdBis:'17:04, 17:34',auf:'',
   firma:'',firmaZusatz:'',gruppe:'',slogan:'',km1:'',km2:''};
 const str=v=>v==null?'':String(v);
 const cleanTime=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(str(v).trim());return m&&+m[1]<24&&+m[2]<60?pad(+m[1])+':'+m[2]:''};
@@ -817,6 +830,7 @@ function normalize(s){
     if(m!=='sonder')for(const sl of[mod[m].md,mod[m].fr])if(sl.von==='07:00')sl.von='07:04'}
   const settings={...DEF_SET};for(const k in st)if(k!=='mod')settings[k]=str(st[k]);
   settings.mod=mod;
+  if(settings.stdVon==='06:30, 07:04')settings.stdVon=DEF_SET.stdVon;   // alter Standard → 7:00 dazu
   if(!['1','1.5'].includes(settings.fZA))settings.fZA='1.5';
   if(!['1','1.5'].includes(settings.fAus))settings.fAus='1.5';
   if(!['lang','sonder'].includes(settings.langModell))settings.langModell='lang';
@@ -908,11 +922,13 @@ const blankDay=()=>({typ:'arbeit',rows:[],p:{vm:'',mi:'',nm:''},kf:{p5:false,a:f
 function ensureDay(k){
   if(!S.days[k])S.days[k]=blankDay();
   const d=S.days[k];d.typ=d.typ||'arbeit';d.rows=d.rows||[];d.p=d.p||{};d.kf=d.kf||{};d.km=d.km||{};
-  if(d.typ==='arbeit'&&!d.rows.length&&!(U&&U.k===k))d.rows.push({nr:'',kunde:'',t:'',von:(plan(k)||{}).von||'',bis:''});
+  if(d.typ==='arbeit'&&!d.rows.length&&!(U&&U.k===k))d.rows.push({nr:'',kunde:'',t:'',von:sugVon((plan(k)||{}).von||''),bis:''});
   return d;
 }
 function cleanupDay(k){const d=S.days[k];if(!d)return;d.rows=(d.rows||[]).filter(rowHas);if(!dayHas(d))delete S.days[k];save()}
-function newRow(d){const last=d.rows[d.rows.length-1];return{nr:'',kunde:'',t:last?last.t:'',von:last?(last.bis||''):((plan(cur)||{}).von||''),bis:''}}
+/* Vorgeschlagener Beginn: 7:00 statt 7:04. Das Soll bleibt 7:04 (nur der Vorschlag ändert sich). */
+const sugVon=v=>v==='07:04'?'07:00':v;
+function newRow(d){const last=d.rows[d.rows.length-1];return{nr:'',kunde:'',t:last?last.t:'',von:last?(last.bis||''):sugVon((plan(cur)||{}).von||'07:00'),bis:''}}
 function prevDay(k){for(let i=1;i<=21;i++){const kk=key(addDays(parseKey(k),-i)),x=S.days[kk];if(x&&(x.typ||'arbeit')==='arbeit'&&(x.rows||[]).some(rowHas))return kk}return null}
 function guardDay(){
   const d=S.days[cur];if(!d||(d.typ||'arbeit')!=='arbeit')return true;
@@ -950,7 +966,7 @@ function renderDay(noEd){   // noEd: Fenster nicht neu aufbauen (Tippen darin ge
     if(U&&U.k===k)l+=`<div class="ent runrow"><div class="esum"><span class="tile ${U.t}">${ic(TICON[U.t])}</span><span class="tx"><b>${U.nr||U.kunde?esc([U.nr,U.kunde].filter(Boolean).join(' ')):'Läuft gerade'}</b><span>${TATL(U.t)} · seit ${tShort(hmOf(U.at))}</span></span><span class="bdg run">${U.ps!=null?'Pause':'läuft'}</span></div></div>`;
     const pl=plan(k),empty=!d.rows.some(rowHas)&&!(U&&U.k===k);
     l+=`<button class="esum addrow" data-a="add"><span class="tile add">${ic('plus')}</span><span class="tx"><b>Position hinzufügen</b></span></button>`;
-    if(empty&&pl)l+=`<button class="esum addrow" data-a="std"><span class="tile add">${ic('clock')}</span><span class="tx"><b>Ganzer Tag ${tShort(pl.von)} – ${tShort(pl.bis)}</b><span>als Position 1 eintragen</span></span></button>`;
+    if(empty&&pl)l+=`<button class="esum addrow" data-a="std"><span class="tile add">${ic('clock')}</span><span class="tx"><b>Ganzer Tag ${tShort(sugVon(pl.von))} – ${tShort(pl.bis)}</b><span>als Position 1 eintragen</span></span></button>`;
     if(empty&&prevDay(k))l+=`<button class="esum addrow" data-a="copy"><span class="tile add">${ic('copy')}</span><span class="tx"><b>Letzten Arbeitstag übernehmen</b></span></button>`;
     x+=`<div class="card lgrp elist">${l}</div>`;
     const km1=S.settings.km1||'Firma',km2=S.settings.km2||'Firma 2';
@@ -1071,10 +1087,12 @@ function dayClick(e){
   if(a==='t'){const r=d.rows[+b.dataset.i];r.t=r.t===b.dataset.v?'':b.dataset.v}
   if(a==='ed'){openEd({k:'row',i:+b.dataset.i});return}
   if(a==='edp'){openEd({k:'p'});return}
-  if(a==='add'){if(!guardDay())return;let i=d.rows.findIndex(r=>!rowHas(r)&&!r.t);if(i<0){d.rows.push(newRow(d));i=d.rows.length-1}save();openEd({k:'row',i});return}
+  if(a==='add'){if(!guardDay())return;let i=d.rows.findIndex(r=>!rowHas(r)&&!r.t);if(i<0){d.rows.push(newRow(d));i=d.rows.length-1}
+    const pv=d.rows[i-1];if(!d.rows[i].von)d.rows[i].von=pv?(pv.bis||''):'07:00';   // freier Tag: auch 7:00 vorschlagen
+    save();openEd({k:'row',i});return}
   if(a==='del'){const r=d.rows[+b.dataset.i];if(rowHas(r)&&!confirm(`Position ${+b.dataset.i+1} löschen?`))return;d.rows.splice(+b.dataset.i,1);if(!d.rows.length)d.rows.push(newRow(d));ed=null;$('#ed').hidden=true;popOv('ed')}
   if(a==='fri'){const v=b.dataset.v;if(hol(cur)){if(v==='kurz')delete S.fri[cur];else S.fri[cur]=v}else if(v===friDefault(cur))delete S.fri[cur];else S.fri[cur]=v}
-  if(a==='std'){const pl=plan(cur);if(pl){const ps=slotPause(pl);d.rows[0].von=pl.von;d.rows[0].bis=pl.bis;d.p.vm=ps.vm?String(ps.vm):'';d.p.mi=ps.mi?String(ps.mi):''}}
+  if(a==='std'){const pl=plan(cur);if(pl){const ps=slotPause(pl);d.rows[0].von=sugVon(pl.von);d.rows[0].bis=pl.bis;d.p.vm=ps.vm?String(ps.vm):'';d.p.mi=ps.mi?String(ps.mi):''}}
   if(a==='pauto'){const ps=pauseSuggest(cur);if(ps){d.p.vm=ps.vm?String(ps.vm):'';d.p.mi=ps.mi?String(ps.mi):''}}
   if(a==='kf'){d.kf[b.dataset.f]=!d.kf[b.dataset.f]}
   if(a==='pick'){openPick(+b.dataset.i);return}
@@ -1090,7 +1108,7 @@ const stdList=v=>(String(v||'').match(/\d{1,2}:\d{2}/g)||[]).map(cleanTime).filt
 function freqTimes(f){
   const std=stdList(f==='von'?S.settings.stdVon:S.settings.stdBis),c={};
   Object.values(S.days).forEach(d=>(d.rows||[]).forEach(r=>{if(r[f])c[r[f]]=(c[r[f]]||0)+1}));
-  const pl=plan(cur);if(pl&&pl[f])c[pl[f]]=(c[pl[f]]||0)+1000;
+  const pl=plan(cur),pf=pl&&(f==='von'?sugVon(pl.von):pl[f]);if(pf)c[pf]=(c[pf]||0)+1000;
   const out=[...new Set(std)].slice(0,4);
   for(const t of Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0])){if(out.length>=4)break;if(!out.includes(t))out.push(t)}
   return out.sort()}
@@ -1536,15 +1554,17 @@ function renderModEd(){
     <div class="mr"><span>Fr</span><input type="text" class="ti" inputmode="numeric" enterkeyhint="done" maxlength="5" placeholder="--:--" autocomplete="off" data-m="${m}.fr.von" aria-label="${MODNAME[m]} Freitag von"><input type="text" class="ti" inputmode="numeric" enterkeyhint="done" maxlength="5" placeholder="--:--" autocomplete="off" data-m="${m}.fr.bis" aria-label="${MODNAME[m]} Freitag bis"></div>
     <div class="ms" id="ms-${m}"></div></div>`).join('');
   document.querySelectorAll('[data-m]').forEach(el=>{const[m,a,b]=el.dataset.m.split('.');el.value=S.settings.mod[m][a][b];
-    const up=e=>{const v=tiParse(el.value,e.type==='change');if(v===null)return;S.settings.mod[m][a][b]=v;save();updModSum()};
+    const up=e=>{const v=tiParse(el.value,e.type==='change');if(v===null)return;S.settings.mod[m][a][b]=v;save();savedHint();updModSum()};
     el.addEventListener('input',up);el.addEventListener('change',up)});
   updModSum();
 }
 function updModSum(){for(const m in MODNAME){const md=slotMin(S.settings.mod[m].md),fr=slotMin(S.settings.mod[m].fr);
   const el=$('#ms-'+m);if(el)el.textContent=`Soll: Mo–Do je ${fmt(md)} · Fr ${fr?fmt(fr):'frei'} · Woche ${fmt(md*4+fr)} Std.`}}
+/* Einstellungen werden sofort auf diesem Handy gespeichert – kurz bestätigen, sobald man aufhört zu tippen */
+function savedHint(){clearTimeout(savedHint.t);savedHint.t=setTimeout(()=>{if(view==='set')toast('Gespeichert ✓',null,null,1600)},600)}
 function bindSettings(){document.querySelectorAll('[data-s]').forEach(el=>{el.value=getS(el.dataset.s)})}
 document.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('input',()=>{
-  S.settings[el.dataset.s]=el.value;save();
+  S.settings[el.dataset.s]=el.value;save();savedHint();
   if(el.dataset.s==='auf')refreshLists();
   if(['p9','pmi','langModell'].includes(el.dataset.s))updModSum();
   if(['lohn','startsaldo'].includes(el.dataset.s))renderKonto();
@@ -1638,6 +1658,7 @@ setInterval(refreshToday,60000);
 let view='uhr';
 function show(v){
   if(view==='day'&&v!=='day'){if(!guardDay())return;cleanupDay(cur)}
+  if(v==='set'&&view!=='set')setBack=view;
   view=v;
   document.querySelectorAll('#bnav button').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
@@ -1656,7 +1677,9 @@ function show(v){
 function moveInd(){const b=$('#bnav button.on'),i=$('#bnav .ind');if(!i)return;if(!b){i.style.opacity='0';return}i.style.opacity='1';i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}
 function animIn(el){if(!el)return;el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');clearTimeout(el._at);el._at=setTimeout(()=>el.classList.remove('anim'),700)}
 addEventListener('resize',moveInd);
-$('#btnSet').onclick=()=>show('set');
+let setBack='uhr';
+$('#btnSet').onclick=()=>show(view==='set'?setBack:'set');
+$('#setDone').onclick=()=>{const a=document.activeElement;if(a&&a.blur)a.blur();toast('Gespeichert ✓',null,null,1600);show(setBack)};
 document.querySelectorAll('#bnav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='day'&&view==='day'&&cur!==todayK){if(!guardDay())return;cleanupDay(cur);cur=todayK;renderDay();window.scrollTo(0,0);return}show(b.dataset.v)});
 
 function renderAll(){refreshLists();bindSettings();renderModEd();$('#ausD').value=todayK;$('#appVer').textContent=APP_VERSION;show(view)}

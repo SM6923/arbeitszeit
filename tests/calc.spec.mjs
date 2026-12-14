@@ -216,3 +216,34 @@ test.describe('Ist, Überstunden, Konto', () => {
     expect((await ev(page, `konto()`)).O).toBe(220 + 750);
   });
 });
+
+// Testfall vom 14.12.2026: Freitag 7:00–17:49 → 10:49 brutto − 75 min Pause = 9:34 netto (von Hand gerechnet)
+test.describe('Testfall Freitag 7:00–17:49', () => {
+  test('langer Freitag (27.11.26): Ist 9:34, Soll 8:45, +0:49 – in Tag, Woche, Monat und Konto', async ({ page }) => {
+    await openApp(page, { now: '2026-11-27T18:00:00' });
+    await ev(page, () => { S.days['2026-11-27'] = { typ: 'arbeit', rows: [{ nr: '900', kunde: 'Test', t: 'H', von: '07:00', bis: '17:49' }], p: { vm: '15', mi: '60', nm: '' }, kf: {}, km: {} }; save(); });
+    expect(await ev(page, () => [fmt(dayMin('2026-11-27')), fmt(soll('2026-11-27'))])).toEqual(['9:34', '8:45']);
+    await page.click('#bnav [data-v=day]');
+    await expect(page.locator('#tot')).toContainText('9:34');
+    await expect(page.locator('#tot')).toContainText('+0:49');
+    await page.click('#bnav [data-v=week]');
+    await expect(page.locator('#wkSum')).toContainText('9:34');     // Woche: Soll 5 × 8:45 = 43:45 → −34:11
+    await expect(page.locator('#wkSum')).toContainText('43:45');
+    await expect(page.locator('#wkSum')).toContainText('−34:11');
+    await page.click('#bnav [data-v=mon]');
+    await expect(page.locator('#v-mon .stat').first()).toContainText('+0:49');
+    await expect(page.locator('#hdrSaldo')).toContainText('+0:49');
+  });
+  test('neue Position schlägt 7:00 vor (Soll bleibt 7:04), auch am freien Freitag', async ({ page }) => {
+    await openApp(page, { now: '2026-11-27T18:00:00' });
+    await page.click('#bnav [data-v=day]');
+    await expect(page.locator('[data-a=std]')).toContainText('Ganzer Tag 7:00 – 17:04');
+    await page.click('[data-a=add]');
+    await expect(page.locator('#von0')).toHaveValue('07:00');
+    expect(await ev(page, () => fmt(soll('2026-11-27')))).toBe('8:45');
+    await page.click('#edDone');
+    await ev(page, () => { cur = '2026-12-11'; renderDay(); });   // kurze Woche: Freitag frei
+    await page.click('[data-a=add]');
+    await expect(page.locator('#von0')).toHaveValue('07:00');
+  });
+});
